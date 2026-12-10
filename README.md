@@ -1,145 +1,155 @@
-# Protein Interface Analysis (PTI) — PyMOL 蛋白互作分析插件
+# Protein Interface Analysis (PTI) — a PyMOL plugin for protein interface analysis
 
-面向 **PyMOL ≥ 2.4.0** 的 Qt GUI 插件：把「导入两个分子 → 自动找界面残基 → 画氢键/盐桥/疏水界面/π–π 堆积 → 出透明 PNG」整条流程自动化。
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-**v1.2.0 支持：**
+A Qt GUI plugin for **PyMOL ≥ 2.4.0** that automates the whole chain: load two
+molecules → find interface residues automatically → draw hydrogen bonds, salt
+bridges, hydrophobic contacts and π–π stacking → export a transparent PNG.
 
-| A 侧 | B 侧 | 典型用途 |
+**Supported by v1.2.0:**
+
+| Side A | Side B | Typical use |
 |---|---|---|
-| 蛋白 | 蛋白/多肽 | 蛋白–蛋白复合物 |
-| 蛋白/核酸 | 配体（HETATM） | 蛋白–小分子、蛋白–辅因子 |
-| 蛋白 | 核酸（DNA/RNA） | 蛋白–DNA、蛋白–RNA |
-| 蛋白/核酸/配体 | 水、离子 | 晶体水/金属离子界面 |
+| Protein | Protein / peptide | Protein–protein complexes |
+| Protein / nucleic acid | Ligand (HETATM) | Protein–small molecule, protein–cofactor |
+| Protein | Nucleic acid (DNA/RNA) | Protein–DNA, protein–RNA |
+| Protein / nucleic acid / ligand | Water, ions | Crystal water / metal-ion interfaces |
 
-默认行为：**5.0 Å 氢键**、自动查找并标注界面残基、**原生 π–π 堆积开启**；盐桥和疏水界面默认关闭；阈值可切到 **3.0 / 2.5 Å**。
+Default behaviour: **5.0 Å hydrogen bonds**, interface residues found and
+labelled automatically, **native π–π stacking enabled**; salt bridges and
+hydrophobic contacts are disabled by default; thresholds can be switched to
+**3.0 / 2.5 Å**.
 
 ---
 
-## 1. 功能一览
+## 1. Feature overview
 
-| 功能 | 默认 | 说明 |
+| Feature | Default | Notes |
 |---|---|---|
-| 自动界面残基 | 开 | 恰好两个分子对象时，QTimer 每 0.8 s 检查并自动分析；每个界面残基一个标签 |
-| 氢键 | 开，5.0 Å | 重原子距离 + 供体/受体 + 角度；支持蛋白、核酸、配体、水 |
-| 盐桥 | 关 | 蛋白带电基团、核酸磷酸、配体羧酸/磷酸氧、金属离子；默认 4.0 Å |
-| 疏水界面 | 关 | 蛋白侧链碳 + 核酸/配体碳；默认 4.0 Å，橙色虚线 |
-| π–π 堆积 | 开，5.5 Å | 原生几何判定（Phe/Tyr/Trp/His + 核酸碱基）；配体环可选用外部 PLIP 补充 |
-| 透明 PNG | 一键 | 1600×1200、150 dpi、RGBA，四角 alpha=0 |
-| CSV / PSE | 一键 | 互作明细表 + 可复现会话 |
-| 无结果提示 | 内置 | 阈值内没有互作时明确说明，不抛异常 |
-| 对象数校验 | 内置 | 0/1/≥3 个分子对象时中文提示并停止 |
+| Automatic interface residues | On | With exactly two molecular objects a QTimer checks every 0.8 s and analyses automatically; one label per interface residue |
+| Hydrogen bonds | On, 5.0 Å | Heavy-atom distance + donor/acceptor + angle; supports protein, nucleic acid, ligands, water |
+| Salt bridges | Off | Charged protein groups, nucleic-acid phosphate, ligand carboxyl/phosphate oxygen, metal ions; 4.0 Å default |
+| Hydrophobic interface | Off | Protein side-chain carbons + nucleic-acid/ligand carbons; 4.0 Å default, orange dashed lines |
+| π–π stacking | On, 5.5 Å | Native geometric detection (Phe/Tyr/Trp/His + nucleic-acid bases); ligand rings can optionally be supplemented by external PLIP |
+| Transparent PNG | One click | 1600×1200, 150 dpi, RGBA, alpha=0 at all four corners |
+| CSV / PSE | One click | Interaction table + reproducible session |
+| No-result message | Built in | Says so explicitly when nothing is found within the thresholds; never raises |
+| Object-count validation | Built in | Stops with a message when there are 0/1/≥3 molecular objects |
 
 ---
 
-## 2. 文件组成与模块职责
+## 2. Files and module responsibilities
 
 ```text
 pymol-pti/
-├─ pymol_pti/                  # 插件包（ZIP 的唯一顶层目录）
-│  ├─ __init__.py              # 菜单、PyMOL 命令、自动分析定时器
-│  ├─ gui.py                   # Qt GUI 面板
-│  ├─ controller.py            # 对象校验、分析编排、摘要、自动分析
-│  ├─ core.py                  # 纯 Python 几何/化学内核（不依赖 PyMOL）
-│  ├─ pymol_io.py              # PyMOL 读写、选择、标签、距离线、显示
-│  ├─ render.py                # 透明 PNG/CSV/PSE 导出
-│  ├─ plip_bridge.py           # 可选外部 PLIP 调用与 XML 解析
-│  └─ constants.py             # 版本、颜色、阈值、残基分类表
-├─ pti_plugin.py               # 兼容入口
-├─ install.py                  # 安装/卸载到 PyMOL startup
-├─ tests/                      # 无头/有头验收
-├─ testdata/1YCR.pdb           # 蛋白–多肽测试数据
-├─ test_output/                # 测试产物（不进入发布 ZIP）
-└─ dist/                       # 发布 ZIP
+├─ pymol_pti/                  # plugin package (the only top-level directory in the ZIP)
+│  ├─ __init__.py              # menu, PyMOL commands, auto-analysis timer
+│  ├─ gui.py                   # Qt GUI panel
+│  ├─ controller.py            # object validation, orchestration, summary, auto-analysis
+│  ├─ core.py                  # pure-Python geometry/chemistry kernel (no PyMOL dependency)
+│  ├─ pymol_io.py              # PyMOL read/write, selections, labels, distance objects, display
+│  ├─ render.py                # transparent PNG/CSV/PSE export
+│  ├─ plip_bridge.py           # optional external PLIP invocation and XML parsing
+│  └─ constants.py             # version, colours, thresholds, residue classification tables
+├─ pti_plugin.py               # compatibility entry point
+├─ install.py                  # install/uninstall into the PyMOL startup directory
+├─ tests/                      # headless and GUI acceptance tests
+├─ testdata/1YCR.pdb           # protein–peptide test data
+├─ test_output/                # test artefacts (not shipped in the release ZIP)
+└─ dist/                       # release ZIP
 ```
 
-### 2.1 模块职责
+### 2.1 Module responsibilities
 
-- **`__init__.py`**：`__init_plugin__` 注册菜单 `PluginQt > Protein Interface Analysis (PTI)`，注册 5 个命令，启动 0.8 s 自动分析定时器；Qt 菜单 API 不可用时回退到传统 `app.menuBar`，仍失败可用 `pti_panel`。
-- **`gui.py`**：对象下拉、阈值下拉、盐桥/疏水/π–π/标签/自动分析复选框、PLIP 可选路径、输出设置、按钮、日志和状态栏。
-- **`controller.py`**：唯一的编排层；校验“恰好两个分子对象”、调用 `core.analyze`、可选 PLIP 补充、`pymol_io.apply_result`、`render.export_bundle`，维护 `STATE` 和中文摘要。
-- **`core.py`**：纯 Python 内核，输入 `AtomRecord` 列表；网格近邻、界面残基、氢键、盐桥、疏水接触、π–π 几何；不 import PyMOL，可单测。
-- **`pymol_io.py`**：对象发现与分类、`AtomRecord` 读取、`PTI_*` 选择/距离对象/标签/CGO 显示、清理。
-- **`render.py`**：透明 ray 渲染、取景、PNG/CSV/PSE；导出失败降级为 warning。
-- **`plip_bridge.py`**：发现外部 PLIP 环境、运行 `plip.plipcmd`、解析 `report.xml` 的 `pi_stack`，映射回对象 A/B。PLIP 不随插件分发。
-- **`constants.py`**：版本、阈值、颜色、残基分类、供体/受体表、π 环模板、对象前缀。
+- **`__init__.py`**: `__init_plugin__` registers the menu `PluginQt > Protein Interface Analysis (PTI)`, registers the 5 commands and starts the 0.8 s auto-analysis timer; when the Qt menu API is unavailable it falls back to the classic `app.menuBar`, and if that also fails `pti_panel` remains usable.
+- **`gui.py`**: object drop-downs, threshold drop-down, salt-bridge/hydrophobic/π–π/label/auto-analysis checkboxes, optional PLIP path, output settings, buttons, log and status bar.
+- **`controller.py`**: the single orchestration layer; validates "exactly two molecular objects", calls `core.analyze`, optionally supplements with PLIP, calls `pymol_io.apply_result` and `render.export_bundle`, and maintains `STATE` plus the human-readable summary.
+- **`core.py`**: pure-Python kernel taking a list of `AtomRecord`; grid neighbour search, interface residues, hydrogen bonds, salt bridges, hydrophobic contacts, π–π geometry; imports no PyMOL, so it is unit-testable.
+- **`pymol_io.py`**: object discovery and classification, `AtomRecord` reading, `PTI_*` selections/distance objects/labels/CGO display, cleanup.
+- **`render.py`**: transparent ray rendering, framing, PNG/CSV/PSE; failed exports degrade to a warning.
+- **`plip_bridge.py`**: discovers an external PLIP environment, runs `plip.plipcmd`, parses `pi_stack` from `report.xml` and maps results back to objects A/B. PLIP is not distributed with the plugin.
+- **`constants.py`**: version, thresholds, colours, residue classification, donor/acceptor tables, π-ring templates, object prefixes.
 
 ---
 
-## 3. 安装
+## 3. Installation
 
-### 方式 A：一键安装脚本（推荐）
+### Option A: one-shot installer (recommended)
 
-在仓库根目录执行（把 `<PyMOL安装目录>` 换成本机实际路径；Windows 示例为
-`C:\Program Files\PyMOL` 或 `C:\Users\<用户名>\PyMOL`）：
+Run this from the repository root (replace `<PyMOL install dir>` with the real
+path on your machine; on Windows that is typically `C:\Program Files\PyMOL` or
+`C:\Users\<username>\PyMOL`):
 
 ```powershell
-& "<PyMOL安装目录>\python.exe" .\install.py
+& "<PyMOL install dir>\python.exe" .\install.py
 ```
 
-不带参数时 `install.py` 会自动探测安装目录下的 startup 目录：
+Without arguments, `install.py` auto-detects the startup directory inside the
+install tree:
 
 ```text
-<PyMOL安装目录>\Lib\site-packages\pmg_tk\startup
+<PyMOL install dir>\Lib\site-packages\pmg_tk\startup
 ```
 
-也可显式指定目标目录：`& "<PyMOL安装目录>\python.exe" .\install.py --dir "<startup 目录>"`。
+You can also pass the target directory explicitly: `& "<PyMOL install dir>\python.exe" .\install.py --dir "<startup dir>"`.
 
-安装后重启 PyMOL，菜单出现：
+Restart PyMOL after installing; the menu appears as:
 
 ```text
 Plugin > PluginQt > Protein Interface Analysis (PTI)
 ```
 
-> PyMOL 2.4 的 `pymol.plugins.get_startup_path(True)` 在本机返回空列表，`%APPDATA%\pymol\startup` 单独存在也不一定被加载。`install.py` 优先探测安装目录下的 `pmg_tk/startup`，找不到才回退 `%APPDATA%\pymol\startup` 并提示。
+> On this machine `pymol.plugins.get_startup_path(True)` returns an empty list under PyMOL 2.4, and a standalone `%APPDATA%\pymol\startup` is not necessarily loaded either. `install.py` therefore probes `pmg_tk/startup` inside the install tree first and only falls back to `%APPDATA%\pymol\startup` (with a message) when that fails.
 
-### 方式 B：Plugin Manager 安装 ZIP
+### Option B: install the ZIP through Plugin Manager
 
-1. 取得 `dist/pymol_pti-1.2.0.zip`。
-2. `Plugin > Plugin Manager > Install New Plugin`。
-3. 选择 ZIP；ZIP 内只有一个顶层包 `pymol_pti/`，含 `__init__.py`。
-4. 重启 PyMOL。
+1. Get `dist/pymol_pti-1.2.0.zip`.
+2. `Plugin > Plugin Manager > Install New Plugin`.
+3. Pick the ZIP; it contains a single top-level package `pymol_pti/` with `__init__.py`.
+4. Restart PyMOL.
 
-### 方式 C：手动复制
+### Option C: manual copy
 
 ```powershell
 Copy-Item -Recurse -Force .\pymol_pti `
-  "<PyMOL安装目录>\Lib\site-packages\pmg_tk\startup\pymol_pti"
+  "<PyMOL install dir>\Lib\site-packages\pmg_tk\startup\pymol_pti"
 ```
 
-不要复制 `__pycache__`。
+Do not copy `__pycache__`.
 
-### 卸载
+### Uninstall
 
 ```powershell
-& "<PyMOL安装目录>\python.exe" .\install.py --uninstall
+& "<PyMOL install dir>\python.exe" .\install.py --uninstall
 ```
 
-或手动删除 startup 下的 `pymol_pti` 文件夹并重启。
+Or delete the `pymol_pti` folder under `startup` and restart PyMOL.
 
 ---
 
-## 4. 快速使用
+## 4. Quick start
 
-### 4.1 准备两个分子对象
+### 4.1 Prepare two molecular objects
 
-插件要求**恰好两个分子对象**，对象名不能有空格/特殊字符。四类组合都支持：
+The plugin requires **exactly two molecular objects**, and object names must not
+contain spaces or special characters. All four combinations are supported:
 
 ```text
-# 蛋白–蛋白/多肽（两个对象）
+# protein–protein/peptide (two objects)
 load complex.pdb, raw
 create receptor, raw and chain A
 create peptide,  raw and chain B
 delete raw
 
-# 蛋白–配体（蛋白一个对象、配体一个对象）
+# protein–ligand (one protein object, one ligand object)
 load protein.pdb, receptor
 load ligand.pdb,  ligand
 
-# 蛋白–核酸
+# protein–nucleic acid
 load protein.pdb, protein
 load dna.pdb,     dna
 
-# 蛋白–水/离子
+# protein–water/ions
 load complex.pdb, raw
 create protein, raw and polymer
 create waters,  raw and resn HOH
@@ -147,48 +157,50 @@ create ions,    raw and resn ZN+MG+CA+NA+CL
 delete raw
 ```
 
-如果复合物是**一个对象**（蛋白+配体/水/离子在同一个 PDB 里），先拆成两个对象：
+If the complex is **a single object** (protein + ligand/water/ions in one PDB),
+split it into two objects first:
 
 ```text
 create receptor, 1ABC and polymer
 create ligand,   1ABC and resn LIG
-# 或 create waters, 1ABC and resn HOH
+# or create waters, 1ABC and resn HOH
 delete 1ABC
 ```
 
-> 插件不自动拆分同一对象内的多个分子；这是为了遵守“对象数必须恰好为两个，否则停止分析”的验收边界。
+> The plugin never splits several molecules inside one object automatically; that keeps the acceptance boundary honest — "object count must be exactly two, otherwise analysis stops".
 
-### 4.2 GUI 流程（推荐）
+### 4.2 GUI workflow (recommended)
 
-1. 载入两个对象（如 `receptor`、`ligand`）。
-2. 菜单 `Plugin > PluginQt > Protein Interface Analysis (PTI)` 打开面板。
-3. 保持默认：5.0 Å、盐桥/疏水不勾选、`标注界面残基`、`π–π 堆积`、`自动分析` 勾选。
-4. 载入后 0.8 s 内自动分析；也可点 **分析并标注**。
-5. 点 **一键分析并出图** → PNG/CSV/PSE。
-6. 需要 3 Å / 2.5 Å：下拉切换后重新分析。
-7. 需要盐桥/疏水：勾选后重新分析。
-8. 需要配体 π–π：勾选 PLIP 并指定原始复合物 PDB，然后手动分析。
+1. Load two objects (e.g. `receptor`, `ligand`).
+2. Menu `Plugin > PluginQt > Protein Interface Analysis (PTI)` to open the panel.
+3. Keep the defaults: 5.0 Å, salt bridges/hydrophobic unchecked, `Label interface residues`, `π–π stacking` and `Auto analysis` checked.
+4. Analysis runs automatically within 0.8 s of loading; you can also press **Analyze and label**.
+5. Press **One-click analyze and export** → PNG/CSV/PSE.
+6. For 3 Å / 2.5 Å: switch the drop-down and re-analyse.
+7. For salt bridges/hydrophobic: tick the boxes and re-analyse.
+8. For ligand π–π: tick PLIP, point it at the original complex PDB, then analyse manually.
 
-默认输出目录 `%USERPROFILE%\PTI_output`；文件名留空自动为 `PTI_<对象A>_<对象B>.png`。
+The default output directory is `%USERPROFILE%\PTI_output`; with the file name
+left empty it becomes `PTI_<objectA>_<objectB>.png`.
 
-### 4.3 命令流程
+### 4.3 Command-line workflow
 
 ```text
 pti_panel
 
-# 自动取当前恰好两个对象，默认 5 Å 氢键 + 原生 π–π
+# pick the two current objects automatically; 5 Å hydrogen bonds + native π–π
 pti_analyze
 
-# 指定对象、5 Å、氢键开、盐桥关、疏水关、标签开
+# explicit objects, 5 Å, hbonds on, salt off, hydrophobic off, labels on
 pti_analyze receptor, ligand, 5.0, 1, 0, 0, 1
 
-# 3 Å + 盐桥 + 疏水 + 标签
+# 3 Å + salt bridges + hydrophobic + labels
 pti_analyze receptor, ligand, 3.0, 1, 1, 1, 1
 
-# 分析并直接出图到指定目录
+# analyse and export straight into a directory
 pti_analyze receptor, ligand, 2.5, 1, 0, 0, 1, 1, C:/figures
 
-# 只导出当前视图为透明 PNG
+# export the current view only, as a transparent PNG
 pti_export C:/figures/view.png
 
 pti_auto 0
@@ -196,7 +208,7 @@ pti_summary
 pti_clear
 ```
 
-参数顺序：
+Parameter order:
 
 ```text
 pti_analyze [objA], [objB], [cutoff], [hbonds], [salt], [hydrophobic],
@@ -204,34 +216,36 @@ pti_analyze [objA], [objB], [cutoff], [hbonds], [salt], [hydrophobic],
             [pi], [plip], [plip_pdb]
 ```
 
-布尔值用 `1/0`；`objA/objB` 留空时自动取当前两个分子对象。`pi=1` 默认开启原生 π–π；`plip=1` 需要本机安装 PLIP，`plip_pdb` 建议给原始复合物 PDB。
+Booleans use `1/0`; when `objA/objB` are left empty the two current molecular
+objects are taken automatically. `pi=1` enables native π–π; `plip=1` requires a
+local PLIP installation, and `plip_pdb` should point at the original complex PDB.
 
 ---
 
-## 5. 关键函数与参数
+## 5. Key functions and parameters
 
 ### 5.1 `core.AnalysisOptions`
 
-| 参数 | 默认 | 含义 |
+| Parameter | Default | Meaning |
 |---|---|---|
-| `cutoff` | `5.0` | 氢键重原子距离上限（Å）；只允许 5.0/3.0/2.5 |
-| `interface_cutoff` | `None` | 界面残基接触阈值；`None` = `max(4.0, cutoff)` |
-| `salt_cutoff` | `4.0` | 盐桥带电基团距离上限 |
-| `hydrophobic_cutoff` | `4.0` | 疏水碳–碳距离上限 |
-| `find_hbonds` | `True` | 是否找氢键 |
-| `find_salt` | `False` | 是否找盐桥 |
-| `find_hydrophobic` | `False` | 是否找疏水 |
-| `hbond_min_angle` | `110.0` | 有氢时 D-H…A 最小角度 |
-| `hbond_heavy_min_angle` | `90.0` | 无氢时 X-D…A 最小角度 |
-| `label_interface` | `True` | 是否画残基标签 |
-| `find_pi` | `False`（内核）/ `True`（GUI/CLI） | 是否找 π–π 堆积 |
-| `pi_cutoff` | `5.5` | 芳环质心距离上限 |
-| `pi_parallel_angle` | `30.0` | 平行堆积最大法线夹角 |
-| `pi_t_angle` | `60.0` | T 型堆积最小法线夹角 |
-| `pi_max_offset` | `2.0` | 平行堆积最大横向偏移 |
-| `pi_planarity` | `0.35` | 环原子共面 RMS 上限 |
-| `use_plip` | `False` | 是否用外部 PLIP 补充 π–π |
-| `plip_pdb` | `None` | PLIP 输入 PDB；留空则临时导出 |
+| `cutoff` | `5.0` | Hydrogen-bond heavy-atom distance limit (Å); only 5.0/3.0/2.5 allowed |
+| `interface_cutoff` | `None` | Interface-residue contact threshold; `None` means `max(4.0, cutoff)` |
+| `salt_cutoff` | `4.0` | Distance limit between charged groups forming a salt bridge |
+| `hydrophobic_cutoff` | `4.0` | Hydrophobic carbon–carbon distance limit |
+| `find_hbonds` | `True` | Whether to look for hydrogen bonds |
+| `find_salt` | `False` | Whether to look for salt bridges |
+| `find_hydrophobic` | `False` | Whether to look for hydrophobic contacts |
+| `hbond_min_angle` | `110.0` | Minimum D-H…A angle when hydrogens are present |
+| `hbond_heavy_min_angle` | `90.0` | Minimum X-D…A angle when hydrogens are absent |
+| `label_interface` | `True` | Whether to draw residue labels |
+| `find_pi` | `False` (kernel) / `True` (GUI/CLI) | Whether to look for π–π stacking |
+| `pi_cutoff` | `5.5` | Centroid distance limit between aromatic rings |
+| `pi_parallel_angle` | `30.0` | Maximum normal angle for parallel stacking |
+| `pi_t_angle` | `60.0` | Minimum normal angle for T-shaped stacking |
+| `pi_max_offset` | `2.0` | Maximum lateral offset for parallel stacking |
+| `pi_planarity` | `0.35` | Maximum RMS coplanarity of ring atoms |
+| `use_plip` | `False` | Whether to supplement π–π with external PLIP |
+| `plip_pdb` | `None` | PDB input for PLIP; empty means a temporary export |
 
 ### 5.2 `core.analyze(atoms_a, atoms_b, options=None, obj_a="A", obj_b="B")`
 
@@ -241,13 +255,14 @@ result.hbonds                          # list[Interaction]
 result.salt_bridges                    # list[Interaction]
 result.hydrophobic_contacts            # list[HydrophobicContact]
 result.pi_stacks                       # list[PiStack]
-result.stats                           # 原子数、接触对数、耗时、分类计数、PLIP 计数
+result.stats                           # atom counts, contact counts, elapsed time, per-type counts, PLIP count
 result.warnings                        # list[str]
 result.total_interactions
 result.obj_a / result.obj_b / result.options
 ```
 
-`PiStack`：`ring_a`/`ring_b`（`Ring`）、`distance`、`angle`、`offset`、`geometry`（`parallel`/`t-shaped`/`parallel (PLIP)`/`t-shaped (PLIP)`）、`source`。
+`PiStack`: `ring_a`/`ring_b` (`Ring`), `distance`, `angle`, `offset`, `geometry`
+(`parallel`/`t-shaped`/`parallel (PLIP)`/`t-shaped (PLIP)`), `source`.
 
 ### 5.3 `controller.analyze(...)`
 
@@ -257,10 +272,10 @@ controller.analyze(obj_a=None, obj_b=None, options=None,
                    width=1600, height=1200, dpi=150, save_session=True)
 ```
 
-- 先 `resolve_pair()` 校验“恰好两个分子对象”；再读原子、跑 `core`、可选 PLIP、绘图、可选导出。
-- 用户可修复的问题抛 `core.AnalysisError`（中文）；GUI 捕获后弹窗。
-- 导出失败降级为 warning，不阻断分析结果。
-- 自动分析强制关闭 PLIP（PLIP 可能耗时数秒，不适合 0.8 s 轮询）。
+- Calls `resolve_pair()` first to enforce "exactly two molecular objects", then reads atoms, runs `core`, optionally runs PLIP, draws, and optionally exports.
+- Problems the user can fix raise `core.AnalysisError`; the GUI catches it and shows a dialog.
+- Failed exports degrade to a warning and never block the analysis result.
+- Auto-analysis forces PLIP off (PLIP can take seconds, which does not fit a 0.8 s poll).
 
 ### 5.4 `render.export_bundle(...)`
 
@@ -270,164 +285,169 @@ render.export_bundle(result, outdir, basename=None,
                      save_session=True, transparent=True)
 ```
 
-返回 `{"png": ..., "csv": ..., "pse": ..., "warnings": [...]}`。PNG 由 `ray_opaque_background=0` + 白色 `bg_rgb` 实现；CSV 用 UTF-8 BOM。
+Returns `{"png": ..., "csv": ..., "pse": ..., "warnings": [...]}`. The PNG is
+produced with `ray_opaque_background=0` plus a white `bg_rgb`; the CSV is
+written as UTF-8 with BOM.
 
-### 5.5 PyMOL 对象命名
+### 5.5 PyMOL object names
 
-| 对象 | 内容 |
+| Object | Content |
 |---|---|
-| `PTI_complex` | 两个对象合并副本（取景/出图） |
-| `PTI_iface_A` / `PTI_iface_B` | 界面残基选择 |
-| `PTI_Hbonds` / `PTI_hbond_0001...` | 氢键汇总/单条 |
-| `PTI_salt_*` / `PTI_salt_bridges` | 盐桥单条/汇总 |
-| `PTI_hydrophobic_*` / `PTI_hydrophobic` | 疏水接触单条/汇总 |
-| `PTI_PiStacks` | π–π 质心 CGO 汇总（品红虚线 + 小球） |
+| `PTI_complex` | Merged copy of both objects (framing/rendering) |
+| `PTI_iface_A` / `PTI_iface_B` | Interface-residue selections |
+| `PTI_Hbonds` / `PTI_hbond_0001...` | Hydrogen-bond summary / individual bonds |
+| `PTI_salt_*` / `PTI_salt_bridges` | Individual / summary salt bridges |
+| `PTI_hydrophobic_*` / `PTI_hydrophobic` | Individual / summary hydrophobic contacts |
+| `PTI_PiStacks` | π–π centroid CGO summary (magenta dashed lines + small spheres) |
 
 ---
 
-## 6. 判定规则（可复核）
+## 6. Decision rules (auditable)
 
-### 6.1 界面残基
+### 6.1 Interface residues
 
-- 读取两个对象的**全部重原子**；蛋白、核酸、配体、水、离子都可作为一侧。
-- 以 `max(4.0, cutoff)` 为接触阈值，B 侧建网格，A 侧逐原子查邻域。
-- 任一重原子对距离 ≤ 阈值 → 两侧残基计入界面。
-- 残基按 `(resn, resi, ins_code, chain, segi)` 去重；每个残基一个标签（优先 `CA`，否则首个重原子），格式 `RES`+`resi`。
+- Reads **all heavy atoms** of both objects; protein, nucleic acid, ligand, water and ions can each serve as one side.
+- Uses `max(4.0, cutoff)` as the contact threshold, builds a grid over side B and queries the neighbourhood for every atom of side A.
+- Any heavy-atom pair within the threshold puts both residues into the interface.
+- Residues are de-duplicated by `(resn, resi, ins_code, chain, segi)`; each residue gets one label (`CA` preferred, otherwise the first heavy atom) in the form `RES`+`resi`.
 
-### 6.2 氢键
+### 6.2 Hydrogen bonds
 
-- 蛋白：主链 N（Pro 除外）/侧链供体，O/S 受体；`CYS/SG` 弱供体/受体。
-- 核酸：碱基 N6/N1/N2/N3/N4 供体、N1/N3/N7/O2/O4/O6 受体；磷酸/糖 O 受体；糖羟基 O 仅在显式 H 时供体。
-- 水：O 受体；只有显式 H 时才是供体。
-- 配体：N 作为通用供体，N/O/S 作为受体；O/S 仅在显式 H 时供体。
-- 离子不参与氢键，日志会说明。
-- 距离 ≤ `cutoff`；有氢时 D-H…A ≥110°，无氢时 X-D…A ≥90°；无重原子邻居时按距离-only 记录并标注。
-- 强度：≤3.2 Å strong，≤4.0 Å moderate，其余 weak。
+- Protein: backbone N (except Pro) and side-chain donors, O/S acceptors; `CYS/SG` counts as a weak donor/acceptor.
+- Nucleic acid: base N6/N1/N2/N3/N4 donors, N1/N3/N7/O2/O4/O6 acceptors; phosphate/sugar O as acceptors; sugar hydroxyl O only as a donor when explicit H is present.
+- Water: O as acceptor; a donor only when explicit H is present.
+- Ligand: N as a generic donor, N/O/S as acceptors; O/S only as donors when explicit H is present.
+- Ions never participate in hydrogen bonds; the log says so.
+- Distance ≤ `cutoff`; with hydrogens D-H…A ≥ 110°, without hydrogens X-D…A ≥ 90°; if no heavy-atom neighbour exists the contact is recorded distance-only and flagged.
+- Strength: ≤3.2 Å strong, ≤4.0 Å moderate, otherwise weak.
 
-### 6.3 盐桥（可选）
+### 6.3 Salt bridges (optional)
 
-- 蛋白：`ASP OD1/OD2`、`GLU OE1/OE2`、C 端 `O/OXT` 为负；`LYS NZ`、`ARG NE/NH1/NH2`、`HIS ND1/NE2`、N 端 `N` 为正。
-- 核酸：`OP1/OP2/O1P/O2P/O3P` 为 −1。
-- 金属离子：按 `ION_CHARGES` 取形式电荷。
-- 配体：`LIGAND_NEGATIVE_OXYGENS` 中的 O 按 −1；这是名称启发式，不读取形式电荷。
-- 距离 ≤ `salt_cutoff` 且电荷相反；同一残基对只保留最近一条。
+- Protein: `ASP OD1/OD2`, `GLU OE1/OE2` and C-terminal `O/OXT` are negative; `LYS NZ`, `ARG NE/NH1/NH2`, `HIS ND1/NE2` and the N-terminal `N` are positive.
+- Nucleic acid: `OP1/OP2/O1P/O2P/O3P` count as −1.
+- Metal ions: formal charges from `ION_CHARGES`.
+- Ligand: oxygens listed in `LIGAND_NEGATIVE_OXYGENS` count as −1; this is a name heuristic, not a formal-charge lookup.
+- Distance ≤ `salt_cutoff` and opposite charges; only the closest pair per residue pair is kept.
 
-### 6.4 疏水界面（可选）
+### 6.4 Hydrophobic interface (optional)
 
-- 蛋白侧链碳、核酸碳、配体碳均可参与；水/离子排除。
-- 碳–碳距离 ≤ `hydrophobic_cutoff`；同一残基对去重，保留最近一条。
-- 橙色虚线，用于快速定位疏水补丁，不是分子表面。
+- Protein side-chain carbons, nucleic-acid carbons and ligand carbons all participate; water and ions are excluded.
+- Carbon–carbon distance ≤ `hydrophobic_cutoff`; de-duplicated per residue pair, closest kept.
+- Orange dashed lines, for locating hydrophobic patches quickly — not a molecular surface.
 
-### 6.5 π–π 堆积
+### 6.5 π–π stacking
 
-**原生几何**（默认）：
+**Native geometry** (default):
 
-- 蛋白 Phe/Tyr/Trp/His 与核酸嘌呤/嘧啶环；按环模板原子名取坐标，计算质心、SVD 平面、法线。
-- 质心距 ≤ `pi_cutoff=5.5 Å`；环原子共面 RMS ≤ `0.35 Å`。
-- 平行：法线夹角 ≤30° 且横向偏移 ≤2.0 Å；T 型：法线夹角 ≥60°。
-- 配体芳香环不按原子名猜测（PDB 常缺键级），因此原生分析不虚构配体 π–π。
+- Protein Phe/Tyr/Trp/His versus purine/pyrimidine rings; coordinates are taken by ring-template atom names, then centroid, SVD plane and normal are computed.
+- Centroid distance ≤ `pi_cutoff=5.5 Å`; ring-atom coplanarity RMS ≤ `0.35 Å`.
+- Parallel: normal angle ≤ 30° and lateral offset ≤ 2.0 Å; T-shaped: normal angle ≥ 60°.
+- Ligand aromatic rings are not guessed from atom names (PDB files often lack bond orders), so the native analysis never invents ligand π–π contacts.
 
-**外部 PLIP 补充**（可选）：
+**External PLIP supplement** (optional):
 
-- 需要本机有 PLIP 环境；插件按 `PTI_PLIP_PYTHON` → `~/plip-env/python.exe` → `plip` 命令顺序查找。
-- GUI 勾选“使用外部 PLIP 补充 π–π”，并**优先指定原始复合物 PDB**。PyMOL 临时导出的 PDB 可能丢失配体 CONECT/芳香性，导致 PLIP 把芳环误判为饱和环。
-- PLIP 以 `plip.plipcmd -f complex.pdb -x -s --nohydro` 运行，读取 `report.xml` 的 `pi_stack`；`type=P` 记为平行，`type=T` 记为 T 型。
-- 结果与原生 π–π 合并去重；PLIP 失败只记 warning，不阻断原生分析。
+- Requires a local PLIP environment; the plugin looks it up in the order `PTI_PLIP_PYTHON` → `~/plip-env/python.exe` → the `plip` command.
+- In the GUI tick "supplement π–π with external PLIP" and **prefer the original complex PDB**. A temporary PyMOL export may lose ligand CONECT/aromaticity, which makes PLIP misread aromatic rings as saturated ones.
+- PLIP runs as `plip.plipcmd -f complex.pdb -x -s --nohydro` and the plugin reads `pi_stack` from `report.xml`; `type=P` becomes parallel, `type=T` becomes T-shaped.
+- Results are merged with the native π–π contacts and de-duplicated; a PLIP failure only adds a warning and never blocks the native analysis.
 
 ---
 
-## 7. 输出
+## 7. Output
 
 ```text
-PTI_<A>_<B>.png    1600×1200 RGBA，透明背景
-PTI_<A>_<B>.csv    互作明细（UTF-8 BOM）
-PTI_<A>_<B>.pse    分析后的 PyMOL 会话
+PTI_<A>_<B>.png    1600×1200 RGBA, transparent background
+PTI_<A>_<B>.csv    interaction table (UTF-8 BOM)
+PTI_<A>_<B>.pse    PyMOL session after analysis
 ```
 
-PNG 实测：RGBA；四角 `(255,255,255,0)`；分子区域 alpha=255；取景 `buffer=1.2`。
+Measured PNG properties: RGBA; all four corners `(255,255,255,0)`; molecular
+region alpha=255; framing `buffer=1.2`.
 
-> **许可证提示**：未授权/评估版 PyMOL 可能在 ray 渲染图中叠加 Schrödinger 评估水印。这是 PyMOL 许可证行为，不是插件绘制内容；透明通道本身不受影响。需要干净出图请使用已授权的 PyMOL。
+> **Licence note**: an unlicensed/evaluation copy of PyMOL may overlay a Schrödinger evaluation watermark on ray-rendered images. That is PyMOL licence behaviour, not something the plugin draws, and the alpha channel itself is unaffected. Use a licensed PyMOL when you need clean figures.
 
 ---
 
-## 8. 边界情况与提示
+## 8. Edge cases and messages
 
-| 情况 | 行为 |
+| Situation | Behaviour |
 |---|---|
-| 0 个分子对象 | 提示“未检测到分子对象”，不分析 |
-| 1 个分子对象 | 提示只检测到 1 个，需要恰好两个 |
-| ≥3 个分子对象 | 提示检测到 N 个并停止；要求删除多余对象 |
-| 对象名含空格/特殊字符 | 列在警告中；请 `rename` 后重试 |
-| 阈值内无互作 | 弹窗“未找到任何互作”，说明界面残基仍按界面阈值标注 |
-| 结构缺 `resn/resi` | `AnalysisError`，指出缺失字段，停止该次分析 |
-| 无氢原子 | 正常分析，提示按重原子距离与 X-D…A 角度判定 |
-| 无 `CA` 的蛋白界面残基 | 用首个重原子标注，不跳过 |
-| 配体电荷未知 | 盐桥按名称启发式，日志提示核对形式电荷 |
-| 配体环无法原生识别 | 原生跳过并提示；可开 PLIP 并指定原始 PDB |
-| PLIP 未安装 | 提示安装命令/路径；原生 π–π 继续 |
-| PLIP 输入无芳香性 | 提示改用原始 PDB；不抛异常 |
-| 导出目录不可写 | 分析结果保留，导出 warning 显示在日志 |
+| 0 molecular objects | Reports "no molecular objects detected" and does not analyse |
+| 1 molecular object | Reports that only one was found; exactly two are required |
+| ≥3 molecular objects | Reports N detected and stops; asks you to delete the extras |
+| Object name with spaces/special characters | Listed in the warnings; `rename` and retry |
+| No interaction within the thresholds | Dialog "no interactions found", noting that interface residues are still labelled using the interface threshold |
+| Structure missing `resn/resi` | `AnalysisError` naming the missing fields; that run stops |
+| No hydrogens | Analysis proceeds, using heavy-atom distances and X-D…A angles |
+| Protein interface residue without `CA` | Labelled at the first heavy atom instead of being skipped |
+| Unknown ligand charge | Salt bridges use the name heuristic; the log asks you to verify formal charges |
+| Ligand ring not natively recognisable | Natively skipped with a notice; enable PLIP and pass the original PDB |
+| PLIP not installed | Suggests the install command/path; native π–π continues |
+| PLIP input without aromaticity | Suggests the original PDB; no exception is raised |
+| Output directory not writable | Analysis results are kept; the export warning shows in the log |
 
 ---
 
-## 9. 测试与验收
+## 9. Tests and acceptance
 
-本机（PyMOL 2.4.0 / Python 3.7.7 / Windows）实测：
+Measured on this machine (PyMOL 2.4.0 / Python 3.7.7 / Windows):
 
 ```text
 tests/test_headless.py     ALL 86 CHECKS PASSED
-tests/gui_default.py       PASS（默认 5.0 / salt off / hydro off / labels on；自动分析 result=True, hbonds=8）
-tests/test_plip_bridge.py  1EVE：2 条 parallel (PLIP)，3.88/4.12 Å
-install.py --dry-run       检测到 pmg_tk/startup
-install.py --dir <temp>    复制 8 个文件，无 __pycache__
+tests/gui_default.py       PASS (defaults 5.0 / salt off / hydro off / labels on; auto analysis result=True, hbonds=8)
+tests/test_plip_bridge.py  1EVE: 2 parallel (PLIP) contacts, 3.88/4.12 Å
+install.py --dry-run       detects pmg_tk/startup
+install.py --dir <temp>    copies 8 files, no __pycache__
 ```
 
-关键实测数据（1YCR，链 A=MDM2（85 aa），链 B=p53 肽（13 aa））：
+Key measurements (1YCR, chain A = MDM2 (85 aa), chain B = p53 peptide (13 aa)):
 
-| 项目 | 5.0 Å | 3.0 Å | 2.5 Å |
+| Item | 5.0 Å | 3.0 Å | 2.5 Å |
 |---|---:|---:|---:|
-| 界面残基 A / B | 24 / 11 | 17 / 11 | 17 / 11 |
-| 氢键 | 8 | 0 | 0 |
-| 盐桥（开启时） | 1 | — | — |
-| 疏水接触（开启时） | 10 对 / 23 原子 | — | — |
+| Interface residues A / B | 24 / 11 | 17 / 11 | 17 / 11 |
+| Hydrogen bonds | 8 | 0 | 0 |
+| Salt bridges (when enabled) | 1 | — | — |
+| Hydrophobic contacts (when enabled) | 10 pairs / 23 atoms | — | — |
 
-测试覆盖：配体/核酸/水/离子四类界面、原生 π–π 平行/T 型、核酸环、PLIP XML 解析与 A/B 映射。
+Coverage: ligand/nucleic-acid/water/ion interfaces, native π–π parallel/T-shaped,
+nucleic-acid rings, PLIP XML parsing and A/B mapping.
 
-复跑：
+Re-run:
 
 ```powershell
 $env:PYTHONIOENCODING = 'utf-8'
-& "<PyMOL安装目录>\python.exe" -u -m pymol -cq .\tests\test_headless.py
+& "<PyMOL install dir>\python.exe" -u -m pymol -cq .\tests\test_headless.py
 ```
 
 ---
 
-## 10. 已知限制
+## 10. Known limitations
 
-- 必须**两个独立分子对象**；同一对象内的蛋白+配体/水/离子需先 `create` 拆分。
-- 配体形式电荷不读取，盐桥用原子名启发式；严格电荷态需外部工具预处理。
-- 不生成氢原子、不做质子化/互变异构；无氢时氢键为几何近似。
-- 水作为供体需要显式 H；晶体水通常没有 H，因此主要作为受体。
-- 金属配位键不是本插件的盐桥/氢键；当前只按电荷距离给出盐桥提示。
-- 原生 π–π 只识别蛋白/核酸的模板环；配体环需 PLIP 补充。
-- PLIP 是外部可选依赖，不随插件分发；其安装环境需用户自备。
-- 评估版 PyMOL 的水印无法由插件去除。
+- Requires **two independent molecular objects**; protein + ligand/water/ions inside one object must be split with `create` first.
+- Ligand formal charges are not read; salt bridges use atom-name heuristics. Strict charge states need external preprocessing.
+- No hydrogens are generated and no protonation/tautomer handling is done; without hydrogens, hydrogen bonds are geometric approximations.
+- Water acts as a donor only with explicit H; crystal waters usually have none, so they act mainly as acceptors.
+- Metal coordination bonds are neither salt bridges nor hydrogen bonds here; currently only charge–distance hints are reported.
+- Native π–π recognises template rings of protein/nucleic acid only; ligand rings need the PLIP supplement.
+- PLIP is an optional external dependency and is not distributed with the plugin; you must provide its environment.
+- The watermark of an evaluation PyMOL cannot be removed by the plugin.
 
-## 11. 版本
+## 11. Version history
 
-- `1.2.0` — 新增原生 π–π 堆积与可选 PLIP 补充；86 项无头验收；文档更新。
-- `1.1.0` — 支持蛋白–蛋白/配体/核酸/水–离子；68 项无头验收。
-- `1.0.0` — 首个可安装版本（蛋白–蛋白）。
+- `1.2.0` — native π–π stacking plus optional PLIP supplement; 86 headless acceptance checks; documentation update.
+- `1.1.0` — protein–protein/ligand/nucleic-acid/water–ion support; 68 headless acceptance checks.
+- `1.0.0` — first installable release (protein–protein).
 
-## 12. 许可与交付
+## 12. Licence and deliverables
 
-代码采用 **BSD 3-Clause License**，见 `LICENSE`；与 PyMOL 使用的 PyQt 生态兼容。
+The code is released under the **BSD 3-Clause License**, see `LICENSE`; it is
+compatible with the PyQt stack PyMOL itself uses.
 
-| 文件 | 说明 |
+| File | Purpose |
 |---|---|
-| `pymol_pti/` | 插件包（8 个 `.py` 模块含 `__init__.py`） |
-| `install.py` | 安装/卸载脚本 |
-| `dist/pymol_pti-1.2.0.zip` | PyMOL Plugin Manager 安装包 |
-| `tests/test_headless.py` | 86 项无头验收 |
-| `testdata/1YCR.pdb` | 蛋白–多肽验收数据 |
-| `test_output/` | 测试/导出产物（运行时生成，不纳入版本库） |
+| `pymol_pti/` | Plugin package (8 `.py` modules including `__init__.py`) |
+| `install.py` | Install/uninstall script |
+| `dist/pymol_pti-1.2.0.zip` | PyMOL Plugin Manager package |
+| `tests/test_headless.py` | 86 headless acceptance checks |
+| `testdata/1YCR.pdb` | Protein–peptide acceptance data |
+| `test_output/` | Test/export artefacts (generated at runtime, not tracked) |

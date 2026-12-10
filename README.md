@@ -376,8 +376,7 @@ PNG 实测：RGBA；四角 `(255,255,255,0)`；分子区域 alpha=255；取景 `
 
 ```text
 tests/test_headless.py     ALL 86 CHECKS PASSED
-tests/auto_gui.py          PASS（自动分析：result=True, hbonds=8）
-tests/gui_default.py       PASS（默认 5.0 / salt off / hydro off / labels on）
+tests/gui_default.py       PASS（默认 5.0 / salt off / hydro off / labels on；自动分析 result=True, hbonds=8）
 tests/test_plip_bridge.py  1EVE：2 条 parallel (PLIP)，3.88/4.12 Å
 install.py --dry-run       检测到 pmg_tk/startup
 install.py --dir <temp>    复制 8 个文件，无 __pycache__
@@ -431,4 +430,4 @@ $env:PYTHONIOENCODING = 'utf-8'
 | `dist/pymol_pti-1.2.0.zip` | PyMOL Plugin Manager 安装包 |
 | `tests/test_headless.py` | 86 项无头验收 |
 | `testdata/1YCR.pdb` | 蛋白–多肽验收数据 |
-| `test_output/final/PTI_1YCR_5A.png` | 5 Å 透明 PNG 示例 |
+| `test_output/` | 测试/导出产物（运行时生成，不纳入版本库） |
